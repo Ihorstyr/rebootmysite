@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>2048 Game</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      text-align: center;
+      font-family: Arial, sans-serif;
+      background-color: #f5f5f5;
+    }
+
+    .game-header {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 1000;
+      background-color: rgba(0, 0, 0, 0.7);
+      padding: 10px 20px;
+      border-radius: 10px;
+    }
+
+    .back-btn {
+      padding: 8px 16px;
+      background-color: #fc8600;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 600;
+      border: none;
+    }
+
+    .back-btn:hover {
+      background-color: #ee3915;
+      transform: scale(1.05);
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(4, 100px);
+      grid-gap: 10px;
+      margin: 100px auto 20px;
+      width: 420px;
+    }
+
+    .tile {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100px;
+      height: 100px;
+      font-size: 24px;
+      background-color: #cdc1b4;
+      border-radius: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .tile-2 { background-color: #eee4da; color: #776e65; }
+    .tile-4 { background-color: #ede0c8; color: #776e65; }
+    .tile-8 { background-color: #f2b179; color: #f9f6f2; }
+    .tile-16 { background-color: #f59563; color: #f9f6f2; }
+    .tile-32 { background-color: #f67c5f; color: #f9f6f2; }
+    .tile-64 { background-color: #f65e3b; color: #f9f6f2; }
+    .tile-128 { background-color: #edcf72; color: #f9f6f2; }
+    .tile-256 { background-color: #edcc61; color: #f9f6f2; }
+    .tile-512 { background-color: #edc850; color: #f9f6f2; }
+    .tile-1024 { background-color: #edc53f; color: #f9f6f2; }
+    .tile-2048 { background-color: #edc22e; color: #f9f6f2; }
+  </style>
+</head>
+<body>
+  <div class="game-header">
+    <a href="../../index.html" class="back-btn">← Повернутися на головну</a>
+    <h3 style="color: #fff; margin: 0;">2048</h3>
+  </div>
+  <h1>2048 Game</h1>
+  <div id="score">Score: 0</div>
+  <div id="board"></div>
+  <p>Use arrow keys to play</p>
+
+  <script>
+    const board = document.getElementById('board');
+    const scoreDisplay = document.getElementById('score');
+    let cells = [];
+    let gameBoard = [];
+    let score = 0;
+
+    function updateScore() {
+      scoreDisplay.textContent = 'Score: ' + score;
+    }
+
+    // Initialize the game
+    function init() {
+      gameBoard = Array.from({ length: 4 }, () => Array(4).fill(0));
+      score = 0;
+      updateScore();
+      createBoard();
+      addTile();
+      addTile();
+    }
+
+    // Create the game board
+    function createBoard() {
+      board.innerHTML = '';
+      cells = [];
+
+      gameBoard.forEach((row, i) => {
+        row.forEach((cell, j) => {
+          const tile = document.createElement('div');
+          tile.className = `tile tile-${cell}`;
+          tile.textContent = cell > 0 ? cell : '';
+          cells.push(tile);
+          board.appendChild(tile);
+        });
+      });
+    }
+
+    // Add a new tile (2 or 4) to the board
+    function addTile() {
+      const availableCells = gameBoard.flatMap((row, i) =>
+        row.map((cell, j) => (cell === 0 ? { i, j } : null))
+      ).filter(cell => cell);
+
+      if (availableCells.length === 0) {
+        gameOver();
+        return;
+      }
+
+      const { i, j } = availableCells[Math.floor(Math.random() * availableCells.length)];
+      gameBoard[i][j] = Math.random() < 0.9 ? 2 : 4;
+    }
+
+    // Handle key presses
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowUp') {
+        moveTiles('up');
+      } else if (event.key === 'ArrowDown') {
+        moveTiles('down');
+      } else if (event.key === 'ArrowLeft') {
+        moveTiles('left');
+      } else if (event.key === 'ArrowRight') {
+        moveTiles('right');
+      }
+    });
+
+    // Move tiles in the specified direction
+    function moveTiles(direction) {
+      const reversed = direction === 'down' || direction === 'right';
+      const transposed = direction === 'up' || direction === 'down';
+
+      const boardCopy = JSON.parse(JSON.stringify(gameBoard));
+
+      for (let i = 0; i < 4; i++) {
+        const row = transposed ? gameBoard.map(col => col[i]) : gameBoard[i];
+        const newRow = moveRow(row, reversed);
+        if (transposed) {
+          newRow.forEach((val, j) => (gameBoard[j][i] = val));
+        } else {
+          newRow.forEach((val, j) => (gameBoard[i][j] = val));
+        }
+      }
+
+      if (!arraysEqual(boardCopy, gameBoard)) {
+        addTile();
+        createBoard();
+        updateScore();
+      }
+    }
+
+    // Move a single row in the specified direction
+    function moveRow(row, reversed) {
+      let arr = reversed ? row.slice().reverse() : row.slice();
+      arr = arr.filter(val => val !== 0);
+      for (let i = 0; i < arr.length - 1; i++) {
+        if (arr[i] === arr[i + 1]) {
+          arr[i] *= 2;
+          score += arr[i];
+          arr.splice(i + 1, 1);
+        }
+      }
+      while (arr.length < 4) arr.push(0);
+      return reversed ? arr.reverse() : arr;
+    }
+     
+    // Check if two arrays are equal
+    function arraysEqual(a, b) {
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
+
+    // End the game
+    function gameOver() {
+      alert('Game over! Your score: ' + score);
+      init();
+    }
+
+    // Start the game
+    init();
+  </script>
+</body>
+</html>

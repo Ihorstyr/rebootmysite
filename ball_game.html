@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Гра</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      backdrop-filter: blur(5px);
+      font-family: Arial, sans-serif;
+    }
+    
+    .game-header {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 1000;
+      background-color: rgba(0, 0, 0, 0.7);
+      padding: 10px 20px;
+      border-radius: 10px;
+    }
+
+    .back-btn {
+      padding: 8px 16px;
+      background-color: #fc8600;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 600;
+      border: none;
+    }
+
+    .back-btn:hover {
+      background-color: #ee3915;
+      transform: scale(1.05);
+    }
+    
+    #game-area {
+      width: 100vw;
+      height: 100vh;
+      background-color: rgba(240, 240, 240, 0.5); 
+      position: relative;
+      margin-top: 80px;
+    }
+    .ball {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background-color: blue;
+      position: absolute;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      position: absolute;
+    }
+    #play-button {
+      padding: 20px 40px; /* Збільшено розміри кнопки */
+      font-size: 24px; /* Збільшено розміри шрифту */
+      cursor: pointer;
+      width: 200px; /* Збільшено розміри кнопки */
+      margin: 0 auto; 
+    }
+    #score-display {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      font-size: 24px;
+      color: rgba(255, 255, 255, 0.8); /* Зробити текст прозорим */
+    }
+    #skin-button {
+      padding: 20px 40px; /* Збільшено розміри кнопки */
+      font-size: 24px; /* Збільшено розміри шрифту */
+      cursor: pointer;
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+    }
+    #joystick-container button {
+      background-color: rgba(255, 255, 255, 0.5); /* Зробити кнопки прозорими */
+      border: none;
+      font-size: 20px; /* Збільшити розмір символів */
+      cursor: pointer;
+    }
+    #joystick {
+      width: 120px; /* Збільшено розміри джойстика */
+      height: 120px; /* Збільшено розміри джойстика */
+      background: rgba(255, 0, 0, 0.5);
+      border-radius: 50%;
+      position: absolute;
+      z-index: 2;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="game-header">
+    <a href="../../index.html" class="back-btn">← Повернутися на головну</a>
+    <div id="score-display">Score: 0</div>
+  </div>
+  <button id="play-button">▶</button> <!-- Замінити текст на символ -->
+  <button id="skin-button">☰</button> <!-- Замінити текст на символ -->
+  <img src="../../img/pngegg.png" alt="Color Game" style="width: 200px; height: auto; margin: 20px; border-radius: 10px;">
+  <div id="game-area"> 
+    <div id="joystick">
+      <div id="joystick-container" style="width: 60px; position: absolute; bottom: 70px; left: calc(50% - 30px); display: flex; flex-direction: column;">
+        <button id="up">↑</button> <!-- Замінити текст на символ -->
+        <div style="display: flex; justify-content: space-between;">
+          <button id="left">←</button> <!-- Замінити текст на символ -->
+          <button id="right">→</button> <!-- Замінити текст на символ -->
+        </div>
+        <button id="down">↓</button> <!-- Замінити текст на символ -->
+      </div>
+    </div>
+  </div>
+  <div id="gameOverScreen" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(0,0,0,0.8); color:white; padding:20px; border-radius:10px; text-align:center; z-index:1001;">
+    <h2>Game Over</h2>
+    <button onclick="location.reload()">Грати ще</button>
+  </div>
+  <script>
+ document.getElementById('up').addEventListener('mousedown', function() {
+  movingUp = true;
+});
+
+document.getElementById('down').addEventListener('mousedown', function() {
+  movingDown = true;
+});
+
+document.getElementById('left').addEventListener('mousedown', function() {
+  movingLeft = true;
+});
+
+document.getElementById('right').addEventListener('mousedown', function() {
+  movingRight = true;
+});
+
+document.getElementById('up').addEventListener('touchstart', function() {
+  movingUp = true;
+});
+
+document.getElementById('down').addEventListener('touchstart', function() {
+  movingDown = true;
+});
+
+document.getElementById('left').addEventListener('touchstart', function() {
+  movingLeft = true;
+});
+
+document.getElementById('right').addEventListener('touchstart', function() {
+  movingRight = true;
+});
+
+document.getElementById('up').addEventListener('mouseup', function() {
+  movingUp = false;
+});
+
+document.getElementById('down').addEventListener('mouseup', function() {
+  movingDown = false;
+});
+
+document.getElementById('left').addEventListener('mouseup', function() {
+  movingLeft = false;
+});
+
+document.getElementById('right').addEventListener('mouseup', function() {
+  movingRight = false;
+});
+
+document.getElementById('up').addEventListener('touchend', function() {
+  movingUp = false;
+});
+
+document.getElementById('down').addEventListener('touchend', function() {
+  movingDown = false;
+});
+
+document.getElementById('left').addEventListener('touchend', function() {
+  movingLeft = false;
+});
+
+document.getElementById('right').addEventListener('touchend', function() {
+  movingRight = false;
+});
+  let gameArea = document.getElementById('game-area');
+let scoreDisplay = document.getElementById('score-display');
+let skinButton = document.getElementById('skin-button');
+let score = 0;
+let ball;
+let bots = []; // Додана ця змінна для зберігання ботів
+let dotCreationInterval = 1000;
+let ballMovementInterval = 10; 
+let movingUp = false;
+let movingDown = false;
+let movingLeft = false;
+let movingRight = false;
+
+class Bot {
+  constructor() {
+    this.element = document.createElement('div');
+    this.element.classList.add('bot')
+    this.element.style.backgroundColor = 'red'; 
+    this.element.style.width = '20px';
+    this.element.style.height = '20px';
+    this.position = {
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight
+    };
+    this.velocity = {
+      x: Math.random() - 0.5,
+      y: Math.random() - 0.5
+    };
+    gameArea.appendChild(this.element);
+  }
+
+  update() {
+    this.position.x += this.velocity.x;
+    this.position.y += this.velocity.y;
+    this.element.style.left = this.position.x + 'px';
+    this.element.style.top = this.position.y + 'px';
+  }
+}
+
+
+
+function initializeGame() {
+  score = 0;
+  updateScoreDisplay();
+  createBall();
+  setInterval(createDot, dotCreationInterval);
+  document.addEventListener('keydown', startMoving);
+  document.addEventListener('keyup', stopMoving);
+  setInterval(moveBall, ballMovementInterval);
+  createBot(); // Call createBot after createBall
+}
+function createBot() {
+  let bot = new Bot();
+  bots.push(bot);
+  bot.element.classList.add('bot'); // Додати клас .bot до елементів ботів
+  ball = document.querySelector('.ball');
+  bot.element.style.width = ball.offsetWidth + 'px'; 
+  bot.element.style.height = ball.offsetHeight + 'px'; 
+}
+
+function updateBots() {
+  bots.forEach(bot => {
+    bot.update();
+    handleBotCollision(bot);
+  });
+}
+
+function handleBotCollision(bot) {
+  if (isColliding(ball, bot.element)) {
+    if (score >= 320 && ball.offsetWidth > bot.element.offsetWidth) {
+     
+      bot.element.remove();
+      bots = bots.filter(b => b !== bot);
+      score += 10; 
+      updateScoreDisplay();
+    } else if (ball.offsetWidth < bot.element.offsetWidth) {
+      
+      document.getElementById('gameOverScreen').style.display = 'block';
+    }
+  }
+}
+
+    document.getElementById('play-button').addEventListener('click', function() {
+      initializeGame();
+      document.body.style.backdropFilter = 'none';
+    });
+
+    function initializeGame() {
+      score = 0;
+      updateScoreDisplay();
+      createBall();
+      setInterval(createDot, dotCreationInterval);
+      document.addEventListener('keydown', startMoving);
+      document.addEventListener('keyup', stopMoving);
+      setInterval(moveBall, ballMovementInterval);
+    }
+
+    function createBall() {
+      if (ball) {
+        ball.remove();
+      }
+      ball = document.createElement('div');
+      ball.classList.add('ball');
+      ball.style.left = '50px';
+      ball.style.top = '50px';
+      gameArea.appendChild(ball);
+    }
+
+    function createDot() {
+      let dot = document.createElement('div');
+      dot.classList.add('dot');
+      dot.style.backgroundColor = getRandomColor();
+      dot.style.top = Math.random() * (window.innerHeight - 10) + 'px';
+      dot.style.left = Math.random() * (window.innerWidth - 10) + 'px';
+      gameArea.appendChild(dot);
+    }
+
+    function getRandomColor() {
+      let letters = '0123456789ABCDEF';
+      let color = '#';
+      for (let i = 0; i < 6; i++) {
+        color += letters[Math.floor(Math.random() * 16)];
+      }
+      return color;
+    }
+
+    function startMoving(event) {
+      switch (event.keyCode) {
+        case 87: 
+          movingUp = true;
+          break;
+        case 83:
+          movingDown = true;
+          break;
+        case 65: 
+          movingLeft = true;
+          break;
+        case 68: 
+          movingRight = true;
+          break;
+      }
+    }
+
+    function stopMoving(event) {
+      switch (event.keyCode) {
+        case 87: 
+          movingUp = false;
+          break;
+        case 83: 
+          movingDown = false;
+          break;
+        case 65: 
+          movingLeft = false;
+          break;
+        case 68: 
+          movingRight = false;
+          break;
+      }
+    }
+
+    function moveBall() {
+      let x = parseInt(ball.style.left) || 0;
+      let y = parseInt(ball.style.top) || 0;
+
+      if (movingUp) {
+        y = (y - 1 + window.innerHeight) % window.innerHeight;
+      }
+      if (movingDown) {
+        y = (y + 1) % window.innerHeight;
+      }
+      if (movingLeft) {
+        x = (x - 1 + window.innerWidth) % window.innerWidth;
+      }
+      if (movingRight) {
+        x = (x + 1) % window.innerWidth;
+      }
+
+      ball.style.left = x + 'px';
+      ball.style.top = y + 'px';
+
+      checkCollision();
+    }
+
+    function checkCollision() {
+      let dots = document.getElementsByClassName('dot');
+      for (let dot of dots) {
+        if (isColliding(ball, dot)) {
+          dot.remove();
+          score++;
+          updateScoreDisplay();
+          ball.style.width = ball.style.height = (20 + score * 0.5) + 'px';
+          checkSkinChange();
+          if (score % 1 === 0) { 
+            expandGameArea(); 
+          }
+        }
+      }
+    }
+
+    function updateScoreDisplay() {
+      scoreDisplay.textContent = 'Score: ' + score;
+    }
+
+    function checkSkinChange() {
+      if (score >= 320) {
+        ball.style.backgroundColor = 'purple'; 
+      } else if (score >= 100) {
+        ball.style.backgroundColor = 'green'; 
+      }
+    }
+
+    function isColliding(elem1, elem2) {
+      let rect1 = elem1.getBoundingClientRect();
+      let rect2 = elem2.getBoundingClientRect();
+      return !(
+        rect1.right < rect2.left || 
+        rect1.left > rect2.right || 
+        rect1.bottom < rect2.top || 
+        rect1.top > rect2.bottom
+      );
+    }
+
+    skinButton.addEventListener('click', function() {
+      openSkinStore(); 
+    });
+
+    function openSkinStore() {
+      
+      alert('Opening Skin Store!'); 
+    }
+
+    function expandGameArea() {
+   
+      gameArea.style.width = parseInt(gameArea.style.width) + 1 + 'px';
+      gameArea.style.height = parseInt(gameArea.style.height) + 1 + 'px';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Bird</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #87CEEB;
+            margin: 0;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .game-container {
+            position: relative;
+        }
+
+        .game-header {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+
+        .back-btn {
+            padding: 8px 16px;
+            background-color: #fc8600;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            border: none;
+        }
+
+        .back-btn:hover {
+            background-color: #ee3915;
+            transform: scale(1.05);
+        }
+
+        #game-container {
+            width: 600px;
+            height: 560px;
+            border: 1px solid #000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bird {
+            width: 30px;
+            height: 30px;
+            background-color: yellow;
+            position: absolute;
+            left: 100px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .column {
+            background-color: green;
+            position: absolute;
+            width: 30px;
+        }
+
+        .score {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 24px;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-header">
+        <a href="../../index.html" class="back-btn">← Повернутися на головну</a>
+        <h3 style="color: #fff; margin: 0;">Flappy Bird</h3>
+    </div>
+    <div class="game-container">
+        <img src="../../img/folding.jpg" alt="Flappy Bird" style="width: 200px; height: auto; margin-bottom: 20px; border-radius: 10px;">
+        <div id="game-container">
+        <div class="bird"></div>
+        <div class="score">0</div>
+    </div>
+    <div id="gameOverScreen" style="display:none; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(0,0,0,0.8); color:white; padding:20px; border-radius:10px; text-align:center; z-index:1001;">
+        <h2>Game Over</h2>
+        <p>Ваш результат: <span id="finalScore"></span></p>
+        <button onclick="location.reload()">Грати ще</button>
+    </div>
+    <script>
+        const bird = document.querySelector(".bird");
+        let birdVelocity = 0;
+        let jumpStrength = -10;
+        let gameWidth = 600;
+        let gameHeight = 600;
+        let isGameOver = true;
+        let score = 0;
+
+        function addColumn() {
+            const column = document.createElement("div");
+            column.classList.add("column");
+            const height = Math.floor(Math.random() * 201) + 100;
+            const topPosition = Math.floor(Math.random() * (gameHeight - height));
+            column.style.height = height + "px";
+            column.style.top = topPosition + "px";
+            column.style.left = gameWidth + "px";
+            document.querySelector("#game-container").appendChild(column);
+        }
+
+        function updateBird() {
+            if (isGameOver) return;
+            birdVelocity += 1;
+            const newTop = bird.offsetTop + birdVelocity;
+            bird.style.top = newTop + "px";
+
+            if (newTop >= gameHeight - 40) {
+                bird.style.top = gameHeight - 40 + "px";
+                gameOver();
+            }
+
+            const birdRect = bird.getBoundingClientRect();
+            const columns = document.querySelectorAll(".column");
+            columns.forEach(column => {
+                const columnRect = column.getBoundingClientRect();
+                if (birdRect.right > columnRect.left && birdRect.left < columnRect.right &&
+                    birdRect.top < columnRect.bottom && birdRect.bottom > columnRect.top) {
+                    gameOver();
+                }
+            });
+        }
+
+        function updateColumns() {
+            const columns = document.querySelectorAll(".column");
+            columns.forEach(column => {
+                if (isGameOver) return;
+                const left = parseInt(column.style.left, 10);
+                column.style.left = (left - 5) + "px";
+                if (left < -30) {
+                    column.remove();
+                    addColumn();
+                    score++;
+                    updateScore();
+                }
+            });
+        }
+
+        function jump() {
+            if (isGameOver) return;
+            birdVelocity = jumpStrength;
+        }
+
+        function startGame() {
+            isGameOver = false;
+            score = 0;
+            document.querySelector(".score").textContent = "Score: " + score;
+            bird.style.top = "50%";
+            birdVelocity = jumpStrength;
+            clearColumns();
+            addColumn();
+            addColumn();
+        }
+
+        function clearColumns() {
+            const columns = document.querySelectorAll(".column");
+            columns.forEach(column => column.remove());
+        }
+
+        function gameOver() {
+            isGameOver = true;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOverScreen').style.display = 'block';
+        }
+
+        function updateScore() {
+            const scoreElement = document.querySelector(".score");
+            scoreElement.textContent = "Score: " + score;
+        }
+
+        document.addEventListener("keydown", function(event) {
+            if (event.key === " ") {
+                if (isGameOver) {
+                    alert("Ласкаво просимо в гру Flappy Bird!\n" +
+                          "Ваша мета - уникаючи зіткнень з зеленими колонками, набрати якнайбільше очок. " +
+                          "Натисніть пробіл, щоб керувати пташкою та летіти вгору. Зберіться і почніть гру!");
+                    startGame();
+                } else {
+                    jump();
+                }
+            }
+        });
+
+        setInterval(function() {
+            if (!isGameOver) {
+                updateBird();
+                updateColumns();
+            }
+        }, 20);
+
+        addColumn();
+        addColumn();
+    </script>
+</body>
+</html>

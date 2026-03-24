@@ -1,0 +1,1364 @@
+
+
+
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Canvas Pacman</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-size: cover;
+            background-repeat: repeat;
+            background-color: #000;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        .game-header {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            background-color: rgba(0, 0, 0, 0.8);
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+
+        .back-btn {
+            padding: 8px 16px;
+            background-color: #fc8600;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            border: none;
+        }
+
+        .back-btn:hover {
+            background-color: #ee3915;
+            transform: scale(1.05);
+        }
+
+        canvas {
+            border: 2px solid #000;
+        }
+
+        .mobile-controls {
+            position: fixed;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .arrow-container {
+    position: fixed;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.horizontal-arrows {
+    display: flex;
+}
+@media only screen and (max-width: 600px) {
+            .mobile-controls {
+                display: block; /* Показуємо контроли на мобільних пристроях */
+                text-align: center; /* Центруємо текст на мобільних пристроях */
+                margin-top: 10px; /* Додаємо верхній відступ для розділення від інших вмісту */
+            }
+        }
+.arrow {
+    width: 50px;
+    height: 50px;
+    background-color: rgba(265, 255, 255, 0.5);
+    border: 2px solid #fff;
+    border-radius: 50%;
+    display: inline-block;
+    cursor: pointer;
+    text-align: center;
+    line-height: 50px;
+    font-size: 24px;
+    margin: 5px;
+}
+
+    </style>
+    <meta charset="UTF-8">
+</head>
+<body>
+    <div class="game-header">
+        <a href="../../index.html" class="back-btn">← Повернутися на головну</a>
+        <h3 style="color: #fff; margin: 0;">Pac-Man</h3>
+    </div>
+    <div class="arrow-container">
+        <div class="arrow" id="upArrow">↑</div>
+        <div class="horizontal-arrows">
+            <div class="arrow" id="leftArrow">←</div>
+            <div class="arrow" id="downArrow">↓</div>
+            <div class="arrow" id="rightArrow">→</div>
+        </div>
+    </div>
+    <img src="../../img/pacman.jpeg" alt="Pac-Man" style="width: 200px; height: auto; margin: 20px; border-radius: 10px;">
+    <canvas id="canvas" width="860" height="650" style="border: 2px solid #000; margin-top: 80px;"></canvas>
+    <div id="gameOverScreen" style="display:none; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(0,0,0,0.8); color:white; padding:20px; border-radius:10px; text-align:center; z-index:1001;">
+        <h2>Game Over</h2>
+        <p>Доторкнулися до привида.</p>
+        <button onclick="location.reload()">Грати ще</button>
+    </div>
+    <script>
+        let canvas = document.getElementById("canvas");
+        let ctx = canvas.getContext("2d");
+        let upArrow = document.getElementById("upArrow");
+let leftArrow = document.getElementById("leftArrow");
+let downArrow = document.getElementById("downArrow");
+let rightArrow = document.getElementById("rightArrow");
+upArrow.addEventListener("click", function() {
+    pacman.direction = 'up';
+});
+
+leftArrow.addEventListener("click", function() {
+    pacman.direction = 'left';
+});
+
+downArrow.addEventListener("click", function() {
+    pacman.direction = 'down';
+});
+
+rightArrow.addEventListener("click", function() {
+    pacman.direction = 'right';
+});
+function endGame() {
+    alert('Гра закінчена! Доторкнулися до привида.');
+    resetGame();
+}
+
+function resetGame() {
+    // Очищення поля гри та скидання потрібних значень до початкових
+    pacman = new Pacman(80, 50, 7, 'yellow');
+    score = 0;
+    coins = [
+        new Coin(120, 50, 4, 'white'),
+        // Додайте інші монети, які ви бажаєте
+    ];
+    // Скидання позицій привидів
+    ghost = new Ghost(320, 250, 7, 'red', 0.4);
+    blue = new Blue(360, 250, 7, 'blue', 0.4);
+    orange = new Orange(400, 250, 7, 'orange', 0.4);
+    pink = new Pink(440, 250, 7, 'pink', 0.4);
+}
+        class Wall {
+            constructor(x, y, width, height) {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = height;
+            }
+
+            draw() {
+                ctx.fillStyle = "blue";
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+            }
+        }
+
+        class Coin {
+            constructor(x, y, radius, color) {
+                this.x = x;
+                this.y = y;
+                this.radius = radius;
+                this.color = color;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.closePath();
+            }
+        }
+
+        class Pacman {
+            constructor(x, y, radius, color) {
+                this.x = x;
+                this.y = y;
+                this.radius = radius;
+                this.color = color;
+                this.startAngle = 0.2;
+                this.endAngle = 1.8;
+                this.mouthOpen = true;
+                this.moveSpeed = 0.55;
+                this.direction = 'right';
+            }
+
+            update() {
+                this.draw();
+                this.animate();
+            }
+
+            animate() {
+                if (this.mouthOpen) {
+                    this.startAngle = 0.2;
+                    this.endAngle = 1.8;
+                } else {
+                    this.startAngle = 0.1;
+                    this.endAngle = 1.9;
+                }
+                this.mouthOpen = !this.mouthOpen;
+            }
+
+            move() {
+                let nextX = this.x;
+                let nextY = this.y;
+
+                switch (this.direction) {
+                    case 'up':
+                        nextY -= this.moveSpeed;
+                        break;
+                    case 'down':
+                        nextY += this.moveSpeed;
+                        break;
+                    case 'left':
+                        nextX -= this.moveSpeed;
+                        break;
+                    case 'right':
+                        nextX += this.moveSpeed;
+                        break;
+                    default:
+                        break;
+                }
+
+                let canMove = true;
+                for (let wall of mazeWalls) {
+                    if (
+                        nextX + this.radius > wall.x &&
+                        nextX - this.radius < wall.x + wall.width &&
+                        nextY + this.radius > wall.y &&
+                        nextY - this.radius < wall.y + wall.height
+                    ) {
+                        canMove = false;
+                        break;
+                    }
+                }
+
+                if (canMove) {
+                    this.x = nextX;
+                    this.y = nextY;
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, this.startAngle * Math.PI, this.endAngle * Math.PI);
+                ctx.lineTo(this.x, this.y);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.closePath();
+            }
+        }
+        class Ghost {
+    constructor(x, y, radius, color, speed) {
+        this.x = x;
+        this.y = y;
+        this.radius = radius;
+        this.color = color;
+        this.speed = speed;
+        this.targetIndex = 0;
+        this.targets = [
+            { x: 390, y: 240 },
+            { x: 390, y: 190 },
+            { x: 370, y: 190 },
+            { x: 370, y: 150 },
+            { x: 230, y: 150 },
+            { x: 230, y: 110 },
+            { x: 570, y: 110 },
+            { x: 570, y: 380 },
+            { x: 530, y: 380 },
+            { x: 530, y: 350 },
+            { x: 410, y: 350 },
+            { x: 410, y: 390 },
+            { x: 230, y: 390 },
+            { x: 230, y: 490 },
+            { x: 530, y: 490 },
+            { x: 530, y: 190 },
+            { x: 390, y: 190 },
+           
+            // Додайте інші точки, які ви бажаєте
+        ];
+    }
+
+    move() {
+        const target = this.targets[this.targetIndex];
+        const dx = target.x - this.x;
+        const dy = target.y - this.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance > this.speed) {
+            this.x += (dx / distance) * this.speed;
+            this.y += (dy / distance) * this.speed;
+        } else {
+            // Досягнута точка, переходимо до наступної
+            this.targetIndex = (this.targetIndex + 1) % this.targets.length;
+        }
+    }
+
+    draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.closePath();
+    }
+}
+
+class Blue {
+    constructor(x, y, radius, color, speed) {
+        this.x = x;
+        this.y = y;
+        this.radius = radius;
+        this.color = color;
+        this.speed = speed;
+        this.targetIndex = 0;
+        this.targets = [
+            { x: 390, y: 240 },
+            { x: 390, y: 190 },
+            { x: 230, y: 190 },
+            { x: 230, y: 260 },
+            { x: 190, y: 260 },
+            { x: 190, y: 110 },
+            { x: 80, y: 110 },
+            { x: 80, y: 150 },
+            { x: 190, y: 150 },
+            { x: 190, y: 370 },
+            { x: 80, y: 370 },
+            { x: 80, y: 410 },
+            { x: 190, y: 410 },
+            { x: 190, y: 490 },
+            { x: 110, y: 490 },
+            { x: 110, y: 410 },
+            { x: 190, y: 410 },
+            { x: 190, y: 450 },
+            { x: 230, y: 450 },
+            { x: 230, y: 390 },
+            { x: 230, y: 350 },
+            { x: 370, y: 350 },
+            { x: 370, y: 390 },
+            { x: 530, y: 390 },
+            { x: 530, y: 260 },
+            { x: 570, y: 260 },
+            { x: 570, y: 110 },
+            { x: 530, y: 110 },
+            { x: 530, y: 150 },
+            { x: 410, y: 150 },
+            { x: 410, y: 220 },
+           
+        ]
+        
+    }
+
+    move() {
+        const target = this.targets[this.targetIndex];
+        const dx = target.x - this.x;
+        const dy = target.y - this.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance > this.speed) {
+            this.x += (dx / distance) * this.speed;
+            this.y += (dy / distance) * this.speed;
+        } else {
+            // Досягнута точка, переходимо до наступної
+            this.targetIndex = (this.targetIndex + 1) % this.targets.length;
+        }
+    }
+
+    draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.closePath();
+    }
+}
+
+class Orange {
+    constructor(x, y, radius, color, speed) {
+        this.x = x;
+        this.y = y;
+        this.radius = radius;
+        this.color = color;
+        this.speed = speed;
+        this.targetIndex = 0;
+        this.targets = [
+               { x: 390, y: 240 },
+               { x: 390, y: 190 },
+               { x: 410, y: 190 },
+               { x: 410, y: 150 },
+               { x: 530, y: 150 },
+               { x: 530, y: 110 },
+               { x: 560, y: 110 },
+               { x: 560, y: 50 },
+               { x: 430, y: 50 },
+               { x: 430, y: 110 },
+               { x: 230, y: 110 },
+               { x: 230, y: 150 },
+               { x: 370, y: 150 },
+               { x: 370, y: 190 },
+               { x: 230, y: 190 },
+               { x: 230, y: 350 },
+               { x: 370, y: 350 },
+               { x: 370, y: 390 },
+               { x: 530, y: 390 },
+               { x: 530, y: 190 },
+               { x: 410, y: 190 },
+               { x: 410, y: 150 },
+               { x: 530, y: 150 },
+               { x: 530, y: 110 },
+               { x: 670, y: 110 },
+               { x: 670, y: 150 },
+               { x: 570, y: 150 },
+               { x: 570, y: 380 },
+               { x: 670, y: 380 },
+               { x: 670, y: 420 },
+               { x: 570, y: 420 },
+               { x: 570, y: 460 },
+               { x: 530, y: 460 },
+               { x: 530, y: 490 },
+               { x: 230, y: 490 },
+               { x: 230, y: 370 },
+               { x: 190, y: 370 },
+               { x: 190, y: 50 },
+               { x: 320, y: 50 },
+               { x: 320, y: 110 },
+               { x: 530, y: 110 },
+               { x: 530, y: 150 },
+               {x: 410, y: 150 },
+               {x: 410, y: 190 },
+               {x: 390, y: 190 },
+              
+              
+              
+        ];
+    }
+
+    move() {
+        const target = this.targets[this.targetIndex];
+        const dx = target.x - this.x;
+        const dy = target.y - this.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance > this.speed) {
+            this.x += (dx / distance) * this.speed;
+            this.y += (dy / distance) * this.speed;
+        } else {
+            // Досягнута точка, переходимо до наступної
+            this.targetIndex = (this.targetIndex + 1) % this.targets.length;
+        }
+    }
+
+    draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.closePath();
+    }
+}
+
+class Pink {
+    constructor(x, y, radius, color, speed) {
+        this.x = x;
+        this.y = y;
+        this.radius = radius;
+        this.color = color;
+        this.speed = speed;
+        this.targetIndex = 0;
+        this.targets = [
+            { x: 390, y: 240 },
+            { x: 390, y: 190 },
+            { x: 530, y: 190 },
+            { x: 530, y: 350 },
+            { x: 410, y: 350 },
+            { x: 410, y: 390 },
+            { x: 530, y: 390 },
+            { x: 530, y: 490 },
+            { x: 370, y: 490 },
+            { x: 370, y: 430 },
+            { x: 230, y: 430 },
+            { x: 230, y: 490 },
+            { x: 530, y: 490 },
+            { x: 530, y: 190 },
+            { x: 370, y: 190 },
+        ];
+    }
+
+    move() {
+        const target = this.targets[this.targetIndex];
+        const dx = target.x - this.x;
+        const dy = target.y - this.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance > this.speed) {
+            this.x += (dx / distance) * this.speed;
+            this.y += (dy / distance) * this.speed;
+        } else {
+            // Досягнута точка, переходимо до наступної
+            this.targetIndex = (this.targetIndex + 1) % this.targets.length;
+        }
+    }
+
+    draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.closePath();
+    }
+}
+
+        let pacman = new Pacman(80, 50, 7, 'yellow');
+        let mazeWalls = [
+        new Wall(50, 20, 20, 160),
+
+            new Wall(50, 160, 120, 20),
+
+            new Wall(160, 160, 20, 90),
+
+            new Wall(20, 230, 140, 20),
+            
+            new Wall(50, 20, 20, 160),
+
+		
+            new Wall(50, 160, 120, 20),
+
+		
+        new Wall(160, 160, 20, 90),
+
+       
+       new Wall(20, 230, 140, 20),
+
+        
+       new Wall(20, 270, 140, 20),
+        
+       
+        new Wall(160, 270, 20, 90),
+
+         
+        new Wall(50, 340, 120, 20),
+		
+      
+        new Wall(50, 360, 20, 160),
+		
+       
+        new Wall(50, 500, 650, 20),
+
+       
+        new Wall(680, 350, 20, 160),
+
+      
+         new Wall(600, 350, 100, 20),
+    
+       
+       new Wall(580, 270, 20, 100),
+
+      
+       new Wall(600, 270, 150, 20),
+
+         
+       new Wall(600, 230, 150, 20),
+       
+       new Wall(580, 160, 20, 90),
+ 
+       
+       new Wall(580, 160, 120, 20),
+ 
+        
+       new Wall(680, 40, 20, 140),
+
+      
+      new Wall(50, 20, 650, 20),
+
+
+        
+      new Wall(90, 60, 90, 40),
+
+       
+      new Wall(90, 120, 90, 20),
+
+        
+      new Wall(200, 60, 110, 40),
+
+        
+      new Wall(330, 40, 90, 60),
+
+
+       
+      new Wall(440, 60, 110, 40),
+
+
+       
+      new Wall(570, 60, 90, 40),
+
+
+       
+      new Wall(580, 120, 80, 20),
+
+
+       
+      new Wall(240, 120, 280, 20),
+
+       
+      new Wall(380, 120, 20, 60),
+
+
+        
+      new Wall(540, 120, 20, 130),
+
+      
+      new Wall(200, 120, 20, 130),
+
+    
+      new Wall(200, 160, 160, 20),
+
+      new Wall(420, 160, 120, 20),
+
+      new Wall(240, 200, 20, 90),
+
+      new Wall(500, 200, 20, 90),
+
+      new Wall(240, 270, 260, 20),
+
+      new Wall(240, 200, 140, 20),
+
+      new Wall(400, 200, 120, 20),
+
+      new Wall(200, 270, 20, 90),
+
+      new Wall(540, 270, 20, 100),
+
+      new Wall(240, 310, 280, 30),
+
+      new Wall(380, 320, 20, 60),
+
+      new Wall(240, 360, 120, 20),
+
+      new Wall(420, 360, 100, 20),
+
+      new Wall(540, 390, 20, 60),
+
+      new Wall(200, 380, 20, 60),
+
+      new Wall(90, 380, 110, 20),
+
+      new Wall(540, 390, 120, 20),
+
+      new Wall(70, 420, 30, 100),
+
+      new Wall(660, 430, 30, 90),
+
+      new Wall(240, 400, 280, 20),
+
+      new Wall(380, 400, 20, 80),
+
+      new Wall(240, 440, 120, 40),
+
+      new Wall(420, 440, 100, 40),
+
+      new Wall(580, 430, 60, 50),
+
+      new Wall(540, 470, 20, 40),
+
+      new Wall(120, 420, 60, 60),
+      
+      new Wall(200, 460, 20, 40),
+        ];
+
+        for (let wall of mazeWalls) {
+            wall.draw();}
+        for (let wall of mazeWalls) {
+            wall.draw();
+        }
+
+        
+     
+        let coins = [
+            new Coin(80, 50, 4, 'white'),
+
+            new Coin(100, 50, 4, 'white'),
+
+            new Coin(120, 50, 4, 'white'),
+
+            new Coin(140, 50, 4, 'white'),
+
+            new Coin(160, 50, 4, 'white'),
+
+            new Coin(180, 50, 4, 'white'),
+
+            new Coin(200, 50, 4, 'white'),
+
+            new Coin(220, 50, 4, 'white'),
+
+            new Coin(240, 50, 4, 'white'),
+
+            new Coin(260, 50, 4, 'white'),
+
+            new Coin(280, 50, 4, 'white'),
+
+            new Coin(300, 50, 4, 'white'),
+
+            new Coin(190, 330, 4, 'white'),
+
+            new Coin(80, 70, 4, 'white'),
+
+            new Coin(80, 90, 4, 'white'),
+
+            new Coin(80, 110, 4, 'white'),
+
+            new Coin(80, 130, 4, 'white'),
+
+            new Coin(80, 150, 4, 'white'),
+
+            new Coin(100, 150, 4, 'white'),
+
+            new Coin(120, 150, 4, 'white'),
+
+            new Coin(140, 150, 4, 'white'),
+
+            new Coin(160, 150, 4, 'white'),
+
+            new Coin(180, 150, 4, 'white'),
+
+            
+            new Coin(190, 170, 4, 'white'),
+
+            new Coin(190, 190, 4, 'white'),
+
+            new Coin(190, 210, 4, 'white'),
+
+            new Coin(190, 230, 4, 'white'),
+
+            new Coin(190, 250, 4, 'white'),
+
+            new Coin(190, 270, 4, 'white'),
+
+            new Coin(190, 290, 4, 'white'),
+
+            new Coin(190, 310, 4, 'white'),
+
+            new Coin(190, 330, 4, 'white'),
+
+            new Coin(190, 350, 4, 'white'),
+
+            new Coin(190, 370, 4, 'white'),
+
+            new Coin(170, 370, 4, 'white'),
+
+            new Coin(150, 370, 4, 'white'),
+
+            new Coin(170, 370, 4, 'white'),
+
+            new Coin(190, 370, 4, 'white'),
+
+            new Coin(210, 370, 4, 'white'),
+
+            new Coin(230, 370, 4, 'white'),
+
+            new Coin(130, 370, 4, 'white'),
+
+            new Coin(110, 370, 4, 'white'),
+
+            new Coin(90, 370, 4, 'white'),
+
+            new Coin(80, 390, 4, 'white'),
+
+            new Coin(80, 410, 4, 'white'),
+
+            new Coin(100, 410, 4, 'white'),
+
+            new Coin(120, 410, 4, 'white'),
+
+            new Coin(140, 410, 4, 'white'),
+
+            new Coin(160, 410, 4, 'white'),
+
+            new Coin(180, 410, 4, 'white'),
+
+            new Coin(190, 430, 4, 'white'),
+
+            new Coin(190, 450, 4, 'white'),
+
+            new Coin(190, 470, 4, 'white'),
+
+            new Coin(190, 490, 4, 'white'),
+
+            new Coin(170, 490, 4, 'white'),
+
+            new Coin(150, 490, 4, 'white'),
+
+            new Coin(130, 490, 4, 'white'),
+
+            new Coin(110, 490, 4, 'white'),
+
+            new Coin(110, 470, 4, 'white'),
+
+            new Coin(110, 450, 4, 'white'),
+
+            new Coin(110, 430, 4, 'white'),
+
+            new Coin(320, 50, 4, 'white'),
+
+            new Coin(320, 50, 4, 'white'),
+
+            new Coin(320, 70, 4, 'white'),
+
+            new Coin(320, 90, 4, 'white'),
+
+            new Coin(320, 110, 4, 'white'),
+
+            new Coin(320, 150, 4, 'white'),
+
+            new Coin(300, 110, 4, 'white'),
+
+            new Coin(340, 110, 4, 'white'),
+
+            new Coin(260, 110, 4, 'white'),
+        
+            new Coin(240, 110, 4, 'white'),
+
+            new Coin(220, 110, 4, 'white'),
+
+            new Coin(200, 110, 4, 'white'),
+
+            new Coin(180, 110, 4, 'white'),
+
+            new Coin(190, 90, 4, 'white'),
+
+            new Coin(190, 70, 4, 'white'),
+
+            new Coin(160, 110, 4, 'white'),
+
+            new Coin(140, 110, 4, 'white'),
+
+            new Coin(120, 110, 4, 'white'),
+
+            new Coin(100, 110, 4, 'white'),
+
+            new Coin(280, 110, 4, 'white'),
+
+            new Coin(360, 110, 4, 'white'),
+
+            new Coin(380, 110, 4, 'white'),
+
+            new Coin(400, 110, 4, 'white'),
+
+            new Coin(420, 110, 4, 'white'),
+
+            new Coin(440, 110, 4, 'white'),
+
+            new Coin(460, 110, 4, 'white'),
+
+            new Coin(480, 110, 4, 'white'),
+
+            new Coin(500, 110, 4, 'white'),
+
+            new Coin(520, 110, 4, 'white'),
+
+            new Coin(540, 110, 4, 'white'),
+
+            new Coin(560, 110, 4, 'white'),
+
+            new Coin(580, 110, 4, 'white'),
+
+            new Coin(600, 110, 4, 'white'),
+
+            new Coin(620, 110, 4, 'white'),
+
+            new Coin(640, 110, 4, 'white'),
+
+            new Coin(660, 110, 4, 'white'),
+
+            new Coin(670, 90, 4, 'white'),
+
+            new Coin(670, 70, 4, 'white'),
+
+            new Coin(670, 50, 4, 'white'),
+
+            new Coin(650, 50, 4, 'white'),
+
+            new Coin(630, 50, 4, 'white'),
+
+            new Coin(610, 50, 4, 'white'),
+
+            new Coin(590, 50, 4, 'white'),
+
+            new Coin(570, 50, 4, 'white'),
+
+            new Coin(550, 50, 4, 'white'),
+            
+            new Coin(560, 70, 4, 'white'),
+
+            new Coin(560, 90, 4, 'white'),
+
+            new Coin(530, 50, 4, 'white'),
+
+            new Coin(510, 50, 4, 'white'),
+
+            new Coin(490, 50, 4, 'white'),
+
+            new Coin(470, 50, 4, 'white'),
+
+            new Coin(450, 50, 4, 'white'),
+
+            new Coin(430, 50, 4, 'white'),
+
+            new Coin(430, 70, 4, 'white'),
+
+            new Coin(430, 90, 4, 'white'),
+
+            new Coin(230, 150, 4, 'white'),
+
+            new Coin(230, 130, 4, 'white'),
+
+            new Coin(250, 150, 4, 'white'),
+
+            new Coin(270, 150, 4, 'white'),
+
+            new Coin(290, 150, 4, 'white'),
+
+            new Coin(340, 150, 4, 'white'),
+
+            new Coin(360, 150, 4, 'white'),
+
+            new Coin(370, 160, 4, 'white'),
+
+            new Coin(370, 180, 4, 'white'),
+
+            new Coin(410, 180, 4, 'white'),
+
+            new Coin(410, 160, 4, 'white'),
+
+            new Coin(430, 150, 4, 'white'),
+
+            new Coin(450, 150, 4, 'white'),
+
+            new Coin(470, 150, 4, 'white'),
+
+            new Coin(490, 150, 4, 'white'),
+
+            new Coin(510, 150, 4, 'white'),
+
+            new Coin(530, 150, 4, 'white'),
+
+            new Coin(530, 130, 4, 'white'),
+
+            new Coin(570, 130, 4, 'white'),
+
+            new Coin(570, 150, 4, 'white'),
+
+            new Coin(590, 150, 4, 'white'),
+
+            new Coin(610, 150, 4, 'white'),
+
+            new Coin(630, 150, 4, 'white'),
+
+            new Coin(650, 150, 4, 'white'),
+
+            new Coin(670, 150, 4, 'white'),
+
+            new Coin(670, 130, 4, 'white'),
+
+            new Coin(670, 110, 4, 'white'),
+
+            new Coin(570, 170, 4, 'white'),
+
+            new Coin(570, 190, 4, 'white'),
+
+            new Coin(570, 210, 4, 'white'),
+
+            new Coin(570, 230, 4, 'white'),
+
+            new Coin(570, 250, 4, 'white'),
+
+            new Coin(570, 270, 4, 'white'),
+
+            new Coin(570, 290, 4, 'white'),
+
+            new Coin(570, 310, 4, 'white'),
+
+            new Coin(570, 330, 4, 'white'),
+
+            new Coin(570, 350, 4, 'white'),
+
+            new Coin(570, 370, 4, 'white'),
+
+            new Coin(590, 380, 4, 'white'),
+
+            new Coin(610, 380, 4, 'white'),
+
+            new Coin(630, 380, 4, 'white'),
+
+            new Coin(650, 380, 4, 'white'),
+
+            new Coin(670, 380, 4, 'white'),
+
+            new Coin(670, 400, 4, 'white'),
+
+            new Coin(670, 420, 4, 'white'),
+
+            new Coin(650, 420, 4, 'white'),
+
+            new Coin(630, 420, 4, 'white'),
+
+            new Coin(610, 420, 4, 'white'),
+
+            new Coin(590, 420, 4, 'white'),
+
+            new Coin(570, 420, 4, 'white'),
+
+            new Coin(570, 440, 4, 'white'),
+
+            new Coin(570, 460, 4, 'white'),
+
+            new Coin(570, 480, 4, 'white'),
+
+            new Coin(590, 490, 4, 'white'),
+
+            new Coin(610, 490, 4, 'white'),
+
+            new Coin(630, 490, 4, 'white'),
+
+            new Coin(650, 490, 4, 'white'),
+
+            new Coin(650, 470, 4, 'white'),
+
+            new Coin(650, 450, 4, 'white'),
+
+            new Coin(230, 350, 4, 'white'),
+
+            new Coin(250, 350, 4, 'white'),
+
+            new Coin(270, 350, 4, 'white'),
+
+            new Coin(290, 350, 4, 'white'),
+
+            new Coin(310, 350, 4, 'white'),
+
+            new Coin(330, 350, 4, 'white'),
+
+            new Coin(350, 350, 4, 'white'),
+
+            new Coin(370, 350, 4, 'white'),
+
+            new Coin(370, 370, 4, 'white'),
+
+            new Coin(370, 390, 4, 'white'),
+
+            new Coin(350, 390, 4, 'white'),
+
+            new Coin(330, 390, 4, 'white'),
+
+            new Coin(310, 390, 4, 'white'),
+
+            new Coin(290, 390, 4, 'white'),
+
+            new Coin(270, 390, 4, 'white'),
+
+            new Coin(250, 390, 4, 'white'),
+
+            new Coin(230, 390, 4, 'white'),
+
+            new Coin(390, 390, 4, 'white'),
+
+            new Coin(410, 390, 4, 'white'),
+
+            new Coin(430, 390, 4, 'white'),
+
+            new Coin(450, 390, 4, 'white'),
+
+            new Coin(470, 390, 4, 'white'),
+
+            new Coin(490, 390, 4, 'white'),
+
+            new Coin(510, 390, 4, 'white'),
+
+            new Coin(530, 390, 4, 'white'),
+
+            new Coin(530, 370, 4, 'white'),
+
+            new Coin(550, 380, 4, 'white'),
+
+            new Coin(570, 380, 4, 'white'),
+
+            new Coin(530, 410, 4, 'white'),
+
+            new Coin(530, 430, 4, 'white'),
+
+            new Coin(530, 450, 4, 'white'),
+
+            new Coin(530, 470, 4, 'white'),
+
+            new Coin(550, 460, 4, 'white'),
+
+            new Coin(530, 490, 4, 'white'),
+
+            new Coin(530, 470, 4, 'white'),
+
+            new Coin(510, 490, 4, 'white'),
+
+            new Coin(490, 490, 4, 'white'),
+
+            new Coin(470, 490, 4, 'white'),
+
+            new Coin(450, 490, 4, 'white'),
+
+            new Coin(430, 490, 4, 'white'),
+
+            new Coin(410, 490, 4, 'white'),
+
+            new Coin(390, 490, 4, 'white'),
+
+            new Coin(370, 490, 4, 'white'),
+
+            new Coin(370, 470, 4, 'white'),
+
+            new Coin(370, 450, 4, 'white'),
+
+            new Coin(370, 430, 4, 'white'),
+
+            new Coin(350, 430, 4, 'white'),
+
+            new Coin(330, 430, 4, 'white'),
+
+            new Coin(310, 430, 4, 'white'),
+
+            new Coin(290, 430, 4, 'white'),
+
+            new Coin(270, 430, 4, 'white'),
+
+            new Coin(250, 430, 4, 'white'),
+
+            new Coin(230, 430, 4, 'white'),
+
+            new Coin(230, 410, 4, 'white'),
+
+            new Coin(210, 450, 4, 'white'),
+
+            new Coin(230, 450, 4, 'white'),
+
+            new Coin(230, 470, 4, 'white'),
+
+            new Coin(230, 490, 4, 'white'),
+
+            new Coin(250, 490, 4, 'white'),
+
+            new Coin(270, 490, 4, 'white'),
+
+            new Coin(290, 490, 4, 'white'),
+
+            new Coin(310, 490, 4, 'white'),
+
+            new Coin(330, 490, 4, 'white'),
+
+            new Coin(350, 490, 4, 'white'),
+
+            new Coin(410, 370, 4, 'white'),
+
+            new Coin(410, 350, 4, 'white'),
+
+            new Coin(430, 390, 4, 'white'),
+
+            new Coin(410, 470, 4, 'white'),
+
+            new Coin(410, 450, 4, 'white'),
+
+            new Coin(410, 430, 4, 'white'),
+
+            new Coin(430, 430, 4, 'white'),
+
+            new Coin(450, 430, 4, 'white'),
+
+            new Coin(470, 430, 4, 'white'),
+
+            new Coin(490, 430, 4, 'white'),
+
+            new Coin(510, 430, 4, 'white'),
+
+            new Coin(430, 350, 4, 'white'),
+
+            new Coin(450, 350, 4, 'white'),
+
+            new Coin(470, 350, 4, 'white'),
+
+            new Coin(490, 350, 4, 'white'),
+
+            new Coin(510, 350, 4, 'white'),
+
+            new Coin(530, 350, 4, 'white'),
+            
+        ];
+        
+        let score = 0;
+        let ghost = new Ghost(320, 250, 7, 'red',  0.4);
+        let blue = new Blue(360, 250, 7, 'blue',  0.4);
+        let orange = new Orange(400, 250, 7, 'orange',  0.4);
+        let pink = new Pink(440, 250, 7, 'pink', 0.4);
+        function startGame() {
+    // Весь ваш поточний код гри тут
+    // ...
+
+    // Останні рядки вашого коду, пов'язані з початком гри:
+    document.addEventListener('keydown', keyDownHandler, false);
+    gameLoop();
+}
+function init() {
+    const confirmation = confirm("Розпочати гру?");
+
+    if (confirmation) {
+        startGame();
+    } else {
+        // Можна реалізувати додаткові дії, якщо користувач не погодився на початок гри
+    }
+}
+
+init(); // Викликати ініціалізацію при завантаженні сторінки
+        function updateCanvas() {
+            clearCanvas();
+
+            for (let wall of mazeWalls) {
+                wall.draw();
+            }
+
+            if (coins.length === 0) {
+                ctx.font = "30px Arial";
+                ctx.fillStyle = "white";
+                ctx.fillText("You Win! Your Score: " + score, canvas.width / 2 - 140, canvas.height / 2);
+                return;
+            }
+
+            for (let i = 0; i < coins.length; i++) {
+                const coin = coins[i];
+                coin.draw();
+
+                if (
+                    pacman.x + pacman.radius > coin.x - coin.radius &&
+                    pacman.x - pacman.radius < coin.x + coin.radius &&
+                    pacman.y + pacman.radius > coin.y - coin.radius &&
+                    pacman.y - pacman.radius < coin.y + coin.radius
+                ) {
+                    coins.splice(i, 1);
+                    score += 10;
+                }
+            }
+
+            ctx.font = "20px Arial";
+            ctx.fillStyle = "white";
+            ctx.fillText("Score: " + score, canvas.width - 100, canvas.height - 20);
+
+            pacman.update();
+            pacman.draw();
+
+            ghost.move();
+            ghost.draw();
+            ghost.draw();
+
+            blue.move();
+            blue.draw();
+            blue.draw();
+
+            orange.move();
+             orange.draw();
+             orange.draw();
+
+             pink.move();
+             pink.draw();
+             pink.draw();
+        }
+        ghost.move();
+if (ghost.y <= 210) {
+    ghost.direction = 'upAfterDown';  // Change direction to 'upAfterDown' when it reaches a certain y-coordinate
+}
+ghost.draw();
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function keyDownHandler(e) {
+    e = e || window.event;
+
+    if (e.key === 'ArrowUp') {
+        pacman.direction = 'up';
+    } else if (e.key === 'ArrowDown') {
+        pacman.direction = 'down';
+    } else if (e.key === 'ArrowLeft') {
+        pacman.direction = 'left';
+    } else if (e.key === 'ArrowRight') {
+        pacman.direction = 'right';
+    }
+}
+
+function gameLoop() {
+    updateCanvas();
+    pacman.move();
+    checkCollision(); // Додайте цей виклик
+    requestAnimationFrame(gameLoop);
+}
+// Замініть 1000/60 на 1000/30 для зниження частоти оновлення гри
+requestAnimationFrame(gameLoop);
+        function checkCollision() {
+      const distance = Math.sqrt(Math.pow(ghostX - ghostX, 1) + Math.pow(ghostY - ghostY, 1));
+      
+    }
+    function checkCollision() {
+    const characters = [ghost, blue, orange, pink];
+    for (let character of characters) {
+        const distance = Math.sqrt(Math.pow(pacman.x - character.x, 2) + Math.pow(pacman.y - character.y, 2));
+        if (distance < pacman.radius + character.radius) {
+            endGame();
+        }
+    }
+}
+function endGame() {
+    gameRunning = false; // Assume there's a variable
+    document.getElementById('gameOverScreen').style.display = 'block';
+}
+
+        document.addEventListener('keydown', keyDownHandler, false);
+
+
+        document.addEventListener('keydown', keyDownHandler, false);
+        document.addEventListener('keydown', (event) => {
+    switch (event.key) {
+        case 'w':
+            pacman.direction = 'up';
+            break;
+        case 'a':
+            pacman.direction = 'left';
+            break;
+        case 's':
+            pacman.direction = 'down';
+            break;
+        case 'd':
+            pacman.direction = 'right';
+            break;
+        default:
+            break;
+    }
+});
+
+
+        gameLoop();
+    </script>
+</body>
+
+</html>

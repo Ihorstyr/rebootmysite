@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Pong Game</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #eee;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin-top: 80px;
+        }
+
+        .game-header {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+
+        .back-btn {
+            padding: 8px 16px;
+            background-color: #fc8600;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            border: none;
+        }
+
+        .back-btn:hover {
+            background-color: #ee3915;
+            transform: scale(1.05);
+        }
+
+        canvas {
+            border: 1px solid #000;
+            background-color: #fff;
+        }
+
+        .arrows-container {
+            position: fixed;
+            bottom: 10px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .arrow {
+            width: 0;
+            height: 0;
+            border-style: solid;
+            margin: 10px; /* Збільшуємо відстань між стрілками */
+        }
+
+        .arrow-left {
+            border-width: 20px 20px 20px 0; /* Збільшуємо розмір стрілки */
+            border-color: transparent #0095DD transparent transparent;
+        }
+
+        .arrow-right {
+            border-width: 20px 0 20px 20px; /* Збільшуємо розмір стрілки */
+            border-color: transparent transparent transparent #0095DD;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="game-header">
+        <a href="../../index.html" class="back-btn">← Повернутися на головну</a>
+        <h3 style="color: #fff; margin: 0;">Ping-Pong</h3>
+    </div>
+    <div class="game-container">
+        <img src="../../img/pingpong.jpeg" alt="Ping Pong" style="width: 200px; height: auto; margin-bottom: 20px; border-radius: 10px;">
+        <canvas id="pongCanvas" width="800" height="400"></canvas>
+    </div>
+
+    <div class="arrows-container">
+        <div class="arrow arrow-left"></div>
+        <div class="arrow arrow-right"></div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('pongCanvas');
+        const ctx = canvas.getContext('2d');
+        const ballRadius = 5;
+        let x = canvas.width / 2;
+        let y = canvas.height - 15;
+        let dx = getRandomSpeed();
+        let dy = -2;
+        const paddleHeight = 5;
+        const paddleWidth = 50;
+        let paddleX = (canvas.width - paddleWidth) / 2;
+        let rightPressed = false;
+        let leftPressed = false;
+        let lives = 3;
+
+        const bricks = [
+            { x: 10, y: 10, width: 60, height: 10 },
+            { x: 80, y: 10, width: 60, height: 10 },
+            { x: 150, y: 10, width: 60, height: 10 },
+            { x: 220, y: 10, width: 60, height: 10 },
+            { x: 10, y: 25, width: 60, height: 10 },
+            { x: 80, y: 25, width: 60, height: 10 },
+            { x: 150, y: 25, width: 60, height: 10 },
+            { x: 220, y: 25, width: 60, height: 10 },
+            { x: 10, y: 40, width: 60, height: 10 },
+            { x: 80, y: 40, width: 60, height: 10 },
+            { x: 150, y: 40, width: 60, height: 10 },
+            { x: 220, y: 40, width: 60, height: 10 },
+        ];
+
+        document.addEventListener("keydown", keyDownHandler, false);
+        document.addEventListener("keyup", keyUpHandler, false);
+        document.addEventListener("touchstart", touchStartHandler, false);
+        document.addEventListener("touchend", touchEndHandler, false);
+
+        if (window.innerWidth < 600) {
+            document.removeEventListener("mousemove", mouseMoveHandler, false);
+        } else {
+            document.addEventListener("mousemove", mouseMoveHandler, false);
+        }
+
+        function keyDownHandler(e) {
+            if (e.key === "Right" || e.key === "ArrowRight") {
+                rightPressed = true;
+            } else if (e.key === "Left" || e.key === "ArrowLeft") {
+                leftPressed = true;
+            }
+        }
+
+        function keyUpHandler(e) {
+            if (e.key === "Right" || e.key === "ArrowRight") {
+                rightPressed = false;
+            } else if (e.key === "Left" || e.key === "ArrowLeft") {
+                leftPressed = false;
+            }
+        }
+
+        function touchStartHandler(e) {
+            const touch = e.touches[0];
+            const relativeX = touch.clientX - canvas.offsetLeft;
+            if (relativeX > 0 && relativeX < canvas.width) {
+                paddleX = relativeX - paddleWidth / 2;
+            }
+        }
+
+        function touchEndHandler() {
+            rightPressed = false;
+            leftPressed = false;
+        }
+
+        function mouseMoveHandler(e) {
+            const relativeX = e.clientX - canvas.offsetLeft;
+            if (relativeX > 0 && relativeX < canvas.width) {
+                paddleX = relativeX - paddleWidth / 2;
+            }
+        }
+
+        function drawBricks() {
+            bricks.forEach(brick => {
+                if (brick.width !== 0) {
+                    ctx.beginPath();
+                    ctx.rect(brick.x, brick.y, brick.width, brick.height);
+                    ctx.fillStyle = "#0095DD";
+                    ctx.fill();
+                    ctx.closePath();
+                }
+            });
+        }
+
+        function drawBall() {
+            ctx.beginPath();
+            ctx.arc(x, y, ballRadius, 0, Math.PI * 2);
+            ctx.fillStyle = "#0095DD";
+            ctx.fill();
+            ctx.closePath();
+        }
+
+        function drawPaddle() {
+            ctx.beginPath();
+            ctx.rect(paddleX, canvas.height - paddleHeight, paddleWidth, paddleHeight);
+            ctx.fillStyle = "#0095DD";
+            ctx.fill();
+            ctx.closePath();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawBricks();
+            drawBall();
+            drawPaddle();
+            drawLives();
+
+            collisionDetection();
+
+            if (x + dx > canvas.width - ballRadius || x + dx < ballRadius) {
+                dx = -dx;
+            }
+            if (y + dy < ballRadius) {
+                dy = -dy;
+            } else if (y + dy > canvas.height - ballRadius) {
+                if (x > paddleX && x < paddleX + paddleWidth) {
+                    dy = -dy;
+                } else {
+                    lives--;
+                    if (!lives) {
+                        alert("Game Over! Press OK to restart the game.");
+                        document.location.reload();
+                    } else {
+                        x = canvas.width / 2;
+                        y = canvas.height - 15;
+                        paddleX = (canvas.width - paddleWidth) / 2;
+                    }
+                }
+            }
+
+            if (rightPressed && paddleX < canvas.width - paddleWidth) {
+                paddleX += 7;
+            } else if (leftPressed && paddleX > 0) {
+                paddleX -= 7;
+            }
+
+            x += dx;
+            y += dy;
+
+            requestAnimationFrame(draw);
+        }
+
+        function checkWin() {
+            let aliveBricksCount = 0;
+            bricks.forEach(brick => {
+                if (brick.width !== 0) {
+                    aliveBricksCount++;
+                }
+            });
+            return aliveBricksCount === 0;
+        }
+
+        function collisionDetection() {
+            bricks.forEach(brick => {
+                if (x > brick.x && x < brick.x + brick.width && y > brick.y && y < brick.y + brick.height && brick.width !== 0) {
+                    dy = -dy;
+                    brick.width = 0;
+                    brick.height = 0;
+                    if (checkWin()) {
+                        alert("You win! Press OK to restart the game.");
+                        document.location.reload();
+                    }
+                }
+            });
+        }
+
+        function drawLives() {
+            ctx.font = "16px Arial";
+            ctx.fillStyle = "#0095DD";
+            ctx.fillText("Lives: " + lives, canvas.width - 65, 20);
+        }
+
+        function getRandomSpeed() {
+            let speed = 0;
+            while (speed === 0) {
+                speed = (Math.random() * 4) - 2;
+            }
+            return speed;
+        }
+
+        draw();
+    </script>
+</body>
+
+</html>
